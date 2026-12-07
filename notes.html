@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sortbox Library</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .shell { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 100vh; }
+    aside {
+      background: var(--surface); border-right: 1px solid var(--line);
+      padding: 18px 12px; display: flex; flex-direction: column; gap: 4px;
+      position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 17px; padding: 0 8px 14px; }
+    .brand img { width: 24px; height: 24px; }
+    .nav {
+      --c: transparent;
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      padding: 7px 10px; border-radius: var(--r); border: 0; background: transparent;
+      cursor: pointer; text-align: left; font-weight: 500;
+    }
+    .nav:hover { background: var(--surface-2); }
+    .nav[aria-current="true"] { background: color-mix(in srgb, var(--c) 14%, var(--surface-2)); font-weight: 700; }
+    .nav .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
+    .nav .count { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .nav-sep { height: 1px; background: var(--line); margin: 10px 4px; }
+    .grow { flex: 1; }
+
+    main { padding: 22px max(16px, 3vw) 60px; min-width: 0; }
+    .head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .head h1 { font-size: 22px; margin: 0; text-wrap: balance; }
+    .head .spacer { flex: 1; }
+    .search { max-width: 340px; }
+
+    .list { display: grid; gap: 12px; max-width: 900px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+      padding: 14px 16px; display: grid; gap: 8px; box-shadow: var(--shadow);
+    }
+    .card-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .card h2 { font-size: 15.5px; margin: 0; flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+    .meta { font-size: 12px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .meta a { color: var(--muted); max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
+    .body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; }
+    .body.clamp { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+    .card .summary { font-size: 13px; color: var(--muted); font-style: italic; }
+    .tags { display: flex; gap: 5px; flex-wrap: wrap; }
+    .imgs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .imgs img { height: 96px; max-width: 220px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); cursor: zoom-in; }
+    .card-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .card-actions .select { width: auto; padding: 3px 8px; font-size: 12.5px; }
+    .more { border: 0; background: none; color: var(--focus); cursor: pointer; padding: 0; font-size: 12.5px; justify-self: start; }
+    .empty { color: var(--muted); padding: 40px 0; max-width: 520px; line-height: 1.6; }
+
+    .lightbox { position: fixed; inset: 0; background: rgba(5, 10, 15, 0.85); display: grid; place-items: center; z-index: 40; padding: 24px; cursor: zoom-out; }
+    .lightbox img { max-width: 100%; max-height: 100%; border-radius: 6px; }
+
+    /* settings */
+    .settings { max-width: 860px; display: grid; gap: 26px; }
+    .settings h2 { font-size: 16px; margin: 0 0 4px; }
+    .settings p.note { margin: 0 0 10px; color: var(--muted); font-size: 13px; max-width: 65ch; }
+    .dbrow {
+      display: grid; grid-template-columns: 40px 160px minmax(0, 1fr) auto; gap: 10px; align-items: start;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+    }
+    .dbrow input[type="color"] { width: 40px; height: 36px; border: 1px solid var(--line); border-radius: 6px; padding: 2px; background: var(--surface); cursor: pointer; }
+    .dbrow .textarea { min-height: 60px; font-size: 12.5px; }
+    .dbrows { display: grid; gap: 10px; }
+    .inline { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .switch { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; font-weight: 600; }
+
+    @media (max-width: 720px) {
+      .shell { grid-template-columns: 1fr; }
+      aside { position: static; height: auto; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line); }
+      .nav { width: auto; }
+      .brand { width: 100%; padding-bottom: 6px; }
+      .grow, .nav-sep { display: none; }
+      .dbrow { grid-template-columns: 40px minmax(0, 1fr); }
+      .dbrow .textarea, .dbrow .btn { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div class="brand"><img src="icons/icon32.png" alt="">Sortbox</div>
+      <div id="nav"></div>
+      <div class="grow"></div>
+      <div class="nav-sep"></div>
+      <button class="nav" id="navSettings">Settings</button>
+    </aside>
+
+    <main>
+      <section id="libraryView">
+        <div class="head">
+          <h1 id="viewTitle">All notes</h1>
+          <span class="spacer"></span>
+          <input class="input search" id="search" type="search" placeholder="Search notes" aria-label="Search notes">
+          <button class="btn" id="exportMd" title="Download the notes in this view as Markdown">Export</button>
+        </div>
+        <div class="list" id="list"></div>
+      </section>
+
+      <section id="settingsView" hidden>
+        <div class="head"><h1>Settings</h1></div>
+        <div class="settings">
+          <div>
+            <h2>Databases</h2>
+            <p class="note">Keywords drive the automatic sorting. A note goes to the database with the most keyword hits; whole words only, phrases count double. Separate keywords with commas.</p>
+            <div class="dbrows" id="dbRows"></div>
+            <div class="inline" style="margin-top:10px">
+              <button class="btn" id="addDb">Add database</button>
+              <label class="inline">When nothing matches, file into
+                <select class="select" id="fallback" style="width:auto"></select>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <h2>Sort with Claude (optional)</h2>
+            <p class="note">Adds a "Sort with Claude" button to the popup. It picks the database, writes a title, summary and tags, and reads the text in your screenshots. It uses your own Anthropic API key, which stays in this browser and is sent only to api.anthropic.com. Keyword sorting keeps working without it.</p>
+            <div class="grid2">
+              <label class="switch"><input type="checkbox" id="aiEnabled"> Turn on Sort with Claude</label>
+            </div>
+            <div class="grid2" style="margin-top:10px">
+              <div class="field">
+                <label class="label" for="apiKey">API key</label>
+                <input class="input" id="apiKey" type="password" placeholder="sk-ant-..." autocomplete="off">
+              </div>
+              <div class="field">
+                <label class="label" for="model">Model</label>
+                <input class="input" id="model" placeholder="claude-haiku-5-5">
+              </div>
+            </div>
+          </div>
+
+          <div class="inline">
+            <button class="btn primary" id="saveSettings">Save settings</button>
+            <span id="settingsMsg" class="tag" hidden></span>
+          </div>
+
+          <div>
+            <h2>Backup</h2>
+            <p class="note">Notes live only in this Chrome profile. Download a backup now and then; restoring replaces everything currently in Sortbox.</p>
+            <div class="inline">
+              <button class="btn" id="backup">Download backup</button>
+              <button class="btn" id="restoreBtn">Restore from backup</button>
+              <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="lightbox" id="lightbox" hidden><img id="lightboxImg" alt="Screenshot"></div>
+  <div class="toast" id="toast" hidden></div>
+  <script type="module" src="notes.js"></script>
+</body>
+</html>
