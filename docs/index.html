@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download Sortbox</title>
+<link rel="icon" href="icon128.png">
+<style>
+  :root {
+    --bg: #f4f6f8; --surface: #ffffff; --line: #d9dee5; --fg: #16212b; --muted: #5d6b78;
+    --accent: #153448; --accent-fg: #ffffff; --focus: #3b82c4;
+    --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f161c; --surface: #17212a; --line: #2c3a47; --fg: #e6ebf0; --muted: #93a1ae;
+      --accent: #8cc2e6; --accent-fg: #0d1a24; --focus: #8cc2e6; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 var(--font); }
+  main { max-width: 760px; margin: 0 auto; padding: 56px 16px 72px; }
+  header { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+  header img { width: 56px; height: 56px; }
+  h1 { font-size: 2rem; margin: 0; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); margin: 0 0 36px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 22px; }
+  .card.mine { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .card h2 { font-size: 1.15rem; margin: 0 0 4px; }
+  .tag { font-size: .75rem; color: var(--muted); }
+  .btn { display: inline-block; margin: 14px 0 16px; padding: 10px 18px; border-radius: 8px;
+    background: var(--accent); color: var(--accent-fg); text-decoration: none; font-weight: 600; }
+  .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .alt { font-size: .85rem; margin: -8px 0 14px; }
+  ol { margin: 0; padding-left: 20px; font-size: .92rem; }
+  li { margin-bottom: 4px; }
+  code { font-family: var(--mono); font-size: .85em; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+  a { color: var(--accent); }
+  footer { margin-top: 40px; color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon128.png" alt="">
+    <h1>Sortbox</h1>
+  </header>
+  <p class="lede">Paste text or screenshots and file them into your note databases. Pick your browser.</p>
+
+  <div class="cards">
+    <section class="card" id="chrome">
+      <h2>Chrome</h2>
+      <span class="tag">Also Edge, Brave, Opera, Arc</span><br>
+      <a class="btn" data-file="sortbox-chrome.zip" href="#">Download for Chrome</a>
+      <ol>
+        <li>Unzip the download somewhere permanent.</li>
+        <li>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b>.</li>
+        <li>Click <b>Load unpacked</b> and pick the unzipped folder.</li>
+        <li>Pin Sortbox from the puzzle-piece menu.</li>
+      </ol>
+    </section>
+
+    <section class="card" id="firefox">
+      <h2>Firefox</h2>
+      <span class="tag">Firefox 128 or newer</span><br>
+      <a class="btn" data-file="sortbox-firefox.xpi" data-fallback="sortbox-firefox.zip" href="#">Download for Firefox</a>
+      <p class="alt" id="ff-alt" hidden>Signed build not published yet, so this is the unsigned zip.</p>
+      <ol id="ff-signed">
+        <li>Click the button. Firefox asks to install it.</li>
+        <li>Click <b>Add</b>, then pin Sortbox from the puzzle-piece menu.</li>
+      </ol>
+      <ol id="ff-unsigned" hidden>
+        <li>Open <code>about:debugging#/runtime/this-firefox</code>.</li>
+        <li>Click <b>Load Temporary Add-on</b> and pick the downloaded zip.</li>
+        <li>Temporary add-ons are removed when Firefox restarts.</li>
+      </ol>
+    </section>
+  </div>
+
+  <footer>
+    Shortcut: <code>Ctrl+Shift+Y</code>. <a id="all" href="#">All releases and source</a>
+  </footer>
+</main>
+<script>
+  // Works on any fork: derive owner/repo from the Pages URL (owner.github.io/repo/).
+  const owner = location.hostname.split(".")[0];
+  const repo = location.pathname.split("/").filter(Boolean)[0] || `${owner}.github.io`;
+  const gh = `https://github.com/${owner}/${repo}`;
+  const latest = `${gh}/releases/latest/download/`;
+  document.getElementById("all").href = `${gh}/releases`;
+
+  for (const a of document.querySelectorAll("[data-file]")) a.href = latest + a.dataset.file;
+
+  // Use the signed .xpi when the latest release has one, otherwise fall back to the zip.
+  fetch(`https://api.github.com/repos/${owner}/${repo}/releases/latest`)
+    .then(r => r.ok ? r.json() : null)
+    .then(rel => {
+      if (!rel || rel.assets.some(x => x.name === "sortbox-firefox.xpi")) return;
+      const ff = document.querySelector("#firefox .btn");
+      ff.href = latest + ff.dataset.fallback;
+      document.getElementById("ff-alt").hidden = false;
+      document.getElementById("ff-signed").hidden = true;
+      document.getElementById("ff-unsigned").hidden = false;
+    })
+    .catch(() => {});
+
+  // Highlight the visitor's browser.
+  const isFirefox = /firefox/i.test(navigator.userAgent);
+  document.getElementById(isFirefox ? "firefox" : "chrome").classList.add("mine");
+</script>
+</body>
+</html>
